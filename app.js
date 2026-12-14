@@ -1,0 +1,141 @@
+/* ことばクエスト アプリ本体
+ * 問題データは questions.js、ふりがなの辞書は furigana.js にあります。 */
+const CATI={proverb:0,idiom:1,yoji:2};
+const D=(window.QUESTIONS||[]).map(x=>({id:x.id,t:x.term,c:CATI[x.category],s:x.stage,k:x.type==='similar'?1:x.type==='opposite'?2:0,q:x.question,o:x.choices,a:x.answer-1,n:x.reasons,e:x.explanation,f:x.answerMeaning,x:x.example||''}));
+const note=(q,k)=>q.n[k];
+const T=s=>rb(s);
+
+const PIC=['<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12c-4-3-10-4-16-3v27c6-1 12 0 16 3 4-3 10-4 16-3V9c-6-1-12 0-16 3z"/><path d="M24 12v27"/><path d="M13 17h6M13 23h6M29 17h6M29 23h6"/></svg>','<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 37l2-8L29 11l8 8-18 18z"/><path d="M25 15l8 8"/><path d="M9 37l8-2"/><path d="M24 42h16"/></svg>','<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="32" height="32" rx="3"/><path d="M24 8v32M8 24h32"/><path d="M8 8l32 32M40 8L8 40" stroke-dasharray="2 5"/></svg>'].map((s,i)=>`<span class="pic p${i}">${s}</span>`);
+const CATS=[['ことわざ',PIC[0]],['慣用句',PIC[1]],['四字熟語',PIC[2]]];
+const $=document.getElementById('app'),K='kokugo-quest-v1';
+let S={xp:0,clear:[0,0,0],wrong:[],log:{},streak:0,last:'',cs:[[0,0],[0,0],[0,0]]};
+try{const v=JSON.parse(localStorage.getItem(K));if(v)S=Object.assign(S,v)}catch(e){}
+S.seen=S.seen||{};S.wrong=S.wrong.filter(i=>D[i]&&D[i].k!=2);if(S.v!=2){S.clear=S.clear.map(x=>Math.min(x,3));S.v=2}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const day=(d=new Date())=>d.toLocaleDateString('sv');
+const lv=()=>Math.floor(S.xp/50)+1;
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const dd=a=>{const u=new Set(),r=[];for(const i of a){const q=D[i],ks=q.k?[q.t,q.o[q.a]]:[q.t];if(ks.some(x=>u.has(x)))continue;ks.forEach(x=>u.add(x));r.push(i)}return r};
+const mix=a=>{const K=shuf(a.filter(i=>D[i].k)),R=shuf(a.filter(i=>!D[i].k));return K.slice(0,6).concat(R,K.slice(6))};
+const ids=(c,s)=>{const A=D.map((q,i)=>i).filter(i=>D[i].c==c&&D[i].k!=2);const L=s==6?mix(A):mix(A.filter(i=>D[i].s==s)).concat(mix(A.filter(i=>D[i].s<s)));let sn=(S.seen&&S.seen[c+'-'+s])||[];if(L.filter(i=>!sn.includes(i)).length<10)sn=[];const W=shuf(L.filter(i=>S.wrong.includes(i))).slice(0,3);const r=dd(W.concat(L.filter(i=>!sn.includes(i)),L)).slice(0,10);r.sn=sn;return r};
+let Q=null;
+const SIM={馬の耳に念仏:'ぬかに釘',ぬかに釘:'馬の耳に念仏',手を焼く:'骨が折れる',骨が折れる:'手を焼く'};
+function mk(id){const q=D[id];if(q.k)return q;const P=shuf(D.filter(x=>!x.k&&x.c==q.c&&x.t!=q.t&&SIM[q.t]!=x.t)).slice(0,2);const w=shuf([0,1,2,3].filter(i=>i!=q.a))[0];return {c:q.c,t:q.t,q:q.q,a:0,o:[q.o[q.a]].concat(P.map(x=>x.o[x.a]),[q.o[w]]),n:[q.n[q.a]].concat(P.map(x=>`これは「${x.t}」の意味です。「${q.t}」とはちがいます。`),[q.n[w]])}}
+
+const CHK="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12l5 5 9-10'/></svg>";
+const LOCK="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='11' width='14' height='9' rx='2'/><path d='M8 11V8a4 4 0 018 0v3'/></svg>";
+const STN=['基礎','標準','発展','応用','難関','総合テスト'];
+function nextTarget(){const c0=(S.cont&&S.cont.c>=0)?S.cont.c:0;for(let k=0;k<3;k++){const c=(c0+k)%3;if(S.clear[c]<6)return{c:c,s:S.clear[c]+1}}return null}
+function goNext(){const t=nextTarget();if(t)start(t.c,t.s);else if(S.wrong.length)startReview();else start(0,6)}
+function home(){
+  if(Q&&Q.t)clearInterval(Q.t);
+  const t=S.log[day()]||{n:0,ok:0,xp:0},p=Math.min(100,t.n/5*100),r=S.xp%50*2,nt=nextTarget(),cont=S.xp>0||!!S.last;
+  $.innerHTML=`<div class="hero-card"><h1 class="ttl">ことばクエスト</h1>
+  <div class="hero-row"><div class="mini">${hero(true)}</div><div class="hero-say">${cont?'おかえり! つづきをやろう!':'さあ、ことばの冒険に出かけよう!'}</div></div>
+  <button class="go" onclick="goNext()"><span class="go-t">${cont?'つづきから学習する':'今日の冒険をはじめる'}</span><span class="go-s">${nt?'つぎは「'+CATS[nt.c][0]+' ステージ'+nt.s+'」':'ぜんぶクリア! ふくしゅうに挑戦'}</span></button></div>
+  <div class="stats"><div class="stat s-lv"><small>レベル</small><b>${lv()}</b></div>
+  <div class="stat s-xp"><small>経験値</small><b>${S.xp}<i>XP</i></b><div class="bar mini-bar"><i style="width:${r}%"></i></div><em>あと${50-S.xp%50}XPでレベルアップ</em></div>
+  <div class="stat s-st"><small>連続学習</small><b>${S.streak}<i>日</i></b></div></div>
+  <div class="card mission"><div class="row"><b>今日のミッション</b><span class="pill">${Math.min(5,t.n)} / 5問</span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%"></i></div><div class="note">${t.n>=5?'ミッション達成! すごい!':'5問に答えよう'}</div></div>
+  <h2>単元をえらぶ</h2>${CATS.map((c,i)=>`<button class="cat" onclick="stages(${i})"><span class="emo">${c[1]}</span><span class="cat-b"><b>${c[0]}</b><span class="dots">${[1,2,3,4,5,6].map(n=>`<i class="${S.clear[i]>=n?'on':''}"></i>`).join('')}</span><span class="note">クリア ${S.clear[i]} / 6 ステージ</span></span></button>`).join('')}
+  <div class="grid2"><button class="btn mint" onclick="startReview()">復習する(${S.wrong.length}問)</button><button class="btn sky" onclick="record()">学習きろく</button><button class="btn pink" onclick="rtest(true)">復習テストを印刷</button><button class="btn sub" onclick="bk()">バックアップ</button></div>${S.rt?'<button class="btn sub" onclick="rtest()">前回の復習テストをひらく</button>':''}`;
+}
+function stages(c){const done=S.clear[c];
+  $.innerHTML=`<button class="back" onclick="home()">← もどる</button><h1 class="ttl2">${CATS[c][1]} ${CATS[c][0]}</h1><div class="note">10問中8問せいかいでクリア!</div>`+STN.map((x,i)=>{
+    const st=i+1,dn=done>=st,lk=done<st-1,state=dn?'done':lk?'lock':'open',lab=dn?'クリア済み':lk?'ロック中':'挑戦できる!';
+    return `<button class="node ${state}" ${lk?'disabled':`onclick="start(${c},${st})"`}><span class="c">${dn?CHK:lk?LOCK:st}</span><span class="nb"><b>ステージ${st}:${x}</b><span class="note">${ids(c,st).length}問</span></span><span class="tag ${state}">${lab}</span></button>`}).join('');
+}
+
+function start(c,s){const l=ids(c,s);S.seen=S.seen||{};S.seen[c+'-'+s]=(l.sn||[]).concat(l);S.cont={c,s};save();Q={list:shuf(l),i:0,ok:0,xp:0,c,s,rev:false,lv0:lv()};ask()}
+function startReview(){if(!S.wrong.length){document.querySelector('.btn').insertAdjacentHTML('afterend','<div class="note">復習する問題はありません。すばらしい!</div>');return}Q={list:shuf(S.wrong.slice()),i:0,ok:0,xp:0,c:-1,s:0,rev:true,lv0:lv()};ask()}
+
+function ask(){
+  window.scrollTo(0,0);const id=Q.list[Q.i],q=mk(id);Q.id=id;Q.cur=q;Q.ord=shuf([0,1,2,3]);Q.done=false;
+  $.innerHTML=`<div class="row"><button class="back" onclick="home()">× やめる</button><span class="note">${Q.i+1} / ${Q.list.length}</span></div><div class="bar"><i id="pg" style="width:${Q.i/Q.list.length*100}%"></i></div>
+  <div class="row" style="margin:10px 0"><span class="pill" id="tm">⏱ 20</span><div class="bar" style="flex:1"><i id="tb" style="width:100%;background:var(--g);transition:width 1s linear"></i></div></div>
+  <div class="q">${T(q.q)}</div>
+  ${Q.ord.map((k,j)=>`<button class="opt" id="o${j}" onclick="pick(${j})"><span class="ab">${'ABCD'[j]}</span><span class="ot">${T(q.o[k])}</span></button>`).join('')}<div id="fb"></div>`;
+  tick();
+}
+
+function tick(){clearInterval(Q.t);Q.left=20;upd();Q.t=setInterval(()=>{if(Q.done){clearInterval(Q.t);return}Q.left--;upd();if(Q.left<=0){clearInterval(Q.t);pick(-1)}},1000)}
+function upd(){const a=document.getElementById('tm'),b=document.getElementById('tb');if(a)a.innerHTML='⏱ <ruby>残<rt>のこ</rt></ruby>り '+Q.left+' <ruby>秒<rt>びょう</rt></ruby>';if(b){b.style.width=(Q.left/20*100)+'%';b.style.background=Q.left>=10?'var(--g)':Q.left>=5?'var(--y)':'var(--r)'}}
+
+function burst(el){if(typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;let h='';for(let i=0;i<14;i++){const a=i/14*6.283,d=60+Math.random()*50;h+=`<i class="bst" style="--dx:${Math.cos(a)*d|0}px;--dy:${Math.sin(a)*d|0}px;background:${CFC[i%7]};animation-delay:${(Math.random()*.15).toFixed(2)}s"></i>`}el.insertAdjacentHTML('afterbegin',`<div class="bw">${h}</div>`)}
+function pick(j){
+  if(Q.done)return;Q.done=true;clearInterval(Q.t);
+  const q=Q.cur,k=Q.ord[j],ok=k==q.a,g=Q.ord.indexOf(q.a),to=j<0;
+  document.getElementById('o'+g).classList.add('ok');if(!ok&&!to)document.getElementById('o'+j).classList.add('ng');
+  Q.ord.forEach((kk,jj)=>{document.getElementById('o'+jj).querySelector('.ot').insertAdjacentHTML('beforeend',`<div class="note">${kk==q.a?'⭕ ':'✖ '}${T(note(q,kk))}</div>`)});
+  const t=S.log[day()]||(S.log[day()]={n:0,ok:0,xp:0});t.n++;
+  const cc=q.c;S.cs[cc][0]++;if(ok)S.cs[cc][1]++;
+  if(ok){Q.ok++;Q.xp+=10;t.ok++;t.xp+=10;S.xp+=10;S.wrong=S.wrong.filter(x=>x!=Q.id)}
+  else if(!S.wrong.includes(Q.id))S.wrong.push(Q.id);
+  save();
+  const last=Q.i==Q.list.length-1,ex=D[Q.id].x;
+  document.getElementById('pg').style.width=((Q.i+1)/Q.list.length*100)+'%';
+  document.getElementById('fb').innerHTML=`<div class="fbk ${ok?'good':'miss'}"><div class="fbh">${ok?'<span class="mini">'+hero(true)+'</span>':''}<div><div class="fbt">${ok?'せいかい!':to?'時間切れ… おしい!':'おしい! ここを覚えよう!'}</div><span class="xpb">獲得 ${ok?'+10':'0'} XP</span></div></div>
+  <div class="fbs"><b>正しい答え</b>${T(q.o[q.a])}</div>
+  ${(!ok&&!to)?`<div class="fbs"><b>選んだ答えが違う理由</b>${T(q.o[k])}<div class="note">${T(note(q,k))}</div></div>`:''}
+  <div class="fbs"><b>正解が正しい理由</b>${T(note(q,q.a))}</div>
+  ${ex?`<div class="fbs ex"><b>例文</b>${T(ex)}</div>`:''}
+  <button type="button" class="btn" id="nx">${last?'結果を見る':'つぎの問題へ'}</button></div>`;
+  document.getElementById('nx').addEventListener('click',()=>{if(last)finish();else{Q.i++;ask()}});
+  if(ok)burst(document.querySelector('.fbk'));
+  document.getElementById('fb').scrollIntoView({block:'nearest'});
+}
+
+const STAR="<svg viewBox='0 0 24 24'><path d='M12 2l3 6.5 7 .9-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9z' stroke-linejoin='round'/></svg>";
+const CFC=['#ff4f6d','#ffd23f','#1fd18b','#3b8bff','#ff6fb5','#8b5cf6','#ff8a1f'];
+function confetti(n){let h='';for(let i=0;i<n;i++){const w=6+Math.random()*8;h+=`<i class='cf' style='left:${(Math.random()*100).toFixed(1)}%;width:${w.toFixed(1)}px;height:${(w*1.5).toFixed(1)}px;background:${CFC[i%7]};border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${(2.6+Math.random()*2.4).toFixed(2)}s;animation-delay:${(Math.random()*1.6).toFixed(2)}s'></i>`}return `<div class='cfw'>${h}</div>`}
+function hero(g){const k='#1b1f4b',eye=g?"<path d='M48 44q4-6 8 0M64 44q4-6 8 0' stroke='"+k+"' stroke-width='3.5' fill='none' stroke-linecap='round'/>":"<circle cx='52' cy='44' r='3.5' fill='"+k+"'/><circle cx='68' cy='44' r='3.5' fill='"+k+"'/>",mouth=g?"<path d='M50 54q10 14 20 0z' fill='#ff4f6d' stroke='"+k+"' stroke-width='3' stroke-linejoin='round'/>":"<path d='M52 56q8 6 16 0' stroke='"+k+"' stroke-width='3.5' fill='none' stroke-linecap='round'/>";return "<svg viewBox='0 0 120 150' width='160' height='190' class='"+(g?'':'calm')+"'><g class='jmp'><path d='M50 108v28M70 108v28' stroke='"+k+"' stroke-width='8' stroke-linecap='round'/><rect x='38' y='70' width='44' height='42' rx='14' fill='#ff6fb5' stroke='"+k+"' stroke-width='4'/><g class='armL'><path d='M42 78L20 46' stroke='"+k+"' stroke-width='8' stroke-linecap='round'/><circle cx='18' cy='42' r='7' fill='#ffd9b0' stroke='"+k+"' stroke-width='3'/></g><g class='armR'><path d='M78 78L100 46' stroke='"+k+"' stroke-width='8' stroke-linecap='round'/><circle cx='102' cy='42' r='7' fill='#ffd9b0' stroke='"+k+"' stroke-width='3'/></g><circle cx='60' cy='44' r='26' fill='#ffd9b0' stroke='"+k+"' stroke-width='4'/><path d='M34 42c-2-20 14-30 27-30s29 10 25 30c-6-4-12-10-14-14-8 8-22 12-38 14z' fill='#3b2a20' stroke='"+k+"' stroke-width='3' stroke-linejoin='round'/>"+eye+mouth+"<circle cx='44' cy='53' r='4' fill='#ff9ecb' opacity='.85'/><circle cx='76' cy='53' r='4' fill='#ff9ecb' opacity='.85'/></g></svg>"}
+function finish(){
+  window.scrollTo(0,0);
+  const n=Q.list.length,pass=Q.ok>=Math.ceil(n*0.8);let msg='';
+  if(!Q.rev&&pass&&S.clear[Q.c]<Q.s){S.clear[Q.c]=Q.s;msg='🎊 ステージクリア! 次のステージが開いたよ'}
+  else if(!Q.rev&&!pass)msg='8問せいかいでステージクリア! もう一度チャレンジしよう。間違えた問題は復習リストに入ったよ';
+  const td=day(),y=day(new Date(Date.now()-864e5));
+  if(S.last!=td){S.streak=S.last==y?S.streak+1:1;S.last=td}
+  save();
+  const cleared=msg.indexOf('次のステージ')>=0,good=pass||Q.rev,star=!good?0:Q.ok==n?3:Q.ok>=n-1?2:1,up=!!Q.lv0&&lv()>Q.lv0;
+  const ttl=cleared?'STAGE CLEAR!':Q.rev?'GOOD JOB!':pass?'NICE!':'TRY AGAIN!',sub=cleared?CATS[Q.c][0]+' ステージ'+Q.s+'をクリア!':Q.rev?'復習おつかれさま!':pass?'もう一度クリアしたよ!':'あと少し! もう一回やってみよう';
+  $.innerHTML=(good?confetti(cleared?80:36):'')+`<div class='rs'><div class='clr${good?'':' tr'}'>${ttl}</div><div class='subt'>${sub}</div><div class='stars'>${[1,2,3].map(i=>`<span class='stp${i<=star?' on':''}' style='animation-delay:${(.4+i*.35).toFixed(2)}s'>${STAR}</span>`).join('')}</div><div class='hero'>${good?"<i class='rg'></i><i class='rg r2'></i><i class='rg r3'></i><i class='spk s1'></i><i class='spk s2'></i><i class='spk s3'></i><i class='spk s4'></i>":''}${hero(good)}</div>${up?`<div class='lvup'>LEVEL UP! Lv.${lv()}</div>`:''}<h1 style="text-align:center">${Q.ok} / ${n} 問せいかい</h1>
+  <div class="card" style="text-align:center">もらった <b>${Q.xp} XP</b> ・ レベル ${lv()}<div class="note">${msg}</div></div>
+  <button class="btn" onclick="home()">ホームへ</button>`;
+}
+function record(){
+  const t=S.log[day()]||{n:0,ok:0,xp:0},days=Object.keys(S.log).sort().slice(-7).reverse();
+  const pc=(a)=>a[0]?Math.round(a[1]/a[0]*100)+'%':'-';
+  const weak=CATS.map((c,i)=>[c[0],S.cs[i]]).filter(x=>x[1][0]>=3).sort((a,b)=>a[1][1]/a[1][0]-b[1][1]/b[1][0])[0];
+  $.innerHTML=`<button class="back" onclick="home()">← もどる</button><h1>学習きろく</h1>
+  <div class="card"><b>今日</b><div>${t.n}問 / 正答率 ${t.n?Math.round(t.ok/t.n*100):0}% / ${t.xp}XP</div></div>
+  <div class="card"><b>単元ごとの正答率</b>${CATS.map((c,i)=>`<div class="row"><span>${c[0]}</span><span>${pc(S.cs[i])}(${S.cs[i][0]}問)</span></div>`).join('')}<div class="note">${weak?'苦手: '+weak[0]:'3問以上解くと苦手が表示されます'}</div></div>
+  <div class="card"><b>最近の学習日</b>${days.length?days.map(d=>`<div class="row"><span>${d}</span><span>${S.log[d].n}問 ${S.log[d].xp}XP</span></div>`).join(''):'<div class="note">まだ記録がありません</div>'}</div>
+  <div class="card"><b>復習リスト(${S.wrong.length}問)</b>${S.wrong.map(i=>`<div class="note">・${T(D[i].t)}</div>`).join('')}</div>`;
+}
+function bk(){const c=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  $.innerHTML=`<button class="back" onclick="home()">← もどる</button><h1>きろくのバックアップ</h1>
+  <div class="card"><b>① きろくコードをコピー</b><div class="note">メモやメッセージに保存しておくと、端末が変わっても復元できます。</div><textarea id="bc" readonly rows="4">${c}</textarea><button class="btn" onclick="cp()">コピーする</button></div>
+  <div class="card"><b>② きろくを復元</b><textarea id="bi" rows="4" placeholder="ここにコードを貼り付け"></textarea><button class="btn sub" onclick="rs()">復元する</button></div><div id="bm" class="note"></div>`}
+function cp(){const t=document.getElementById('bc');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>{ok=true}).catch(()=>{});
+  document.getElementById('bm').textContent='コピーしました。うまくいかない時は、コードを長押ししてコピーしてください。'}
+function rs(){const m=document.getElementById('bm');try{const v=JSON.parse(decodeURIComponent(escape(atob(document.getElementById('bi').value.trim()))));if(typeof v.xp!='number'||!Array.isArray(v.clear))throw 0;S=Object.assign(S,v);S.v=2;save();m.textContent='復元しました!ホームにもどります。';setTimeout(home,1200)}catch(e){m.textContent='コードが正しくありません。もう一度確かめてください。'}}
+function qh(q){return '「'+rb(q.t)+'」'+(q.k?'と似た意味の'+CATS[q.c][0]+'を選びなさい。':'の意味として正しいものを選びなさい。')}
+function rtest(nw){
+  if(!nw&&S.rt){rtSheet(S.rt);return}
+  const A=D.map((q,i)=>i).filter(i=>D[i].k!=2);
+  const W=dd(shuf(S.wrong.filter(i=>D[i]&&D[i].k!=2)));
+  let L=W.length>=21?W.slice(0,20):W.slice();
+  if(L.length<20)L=dd(L.concat(shuf(A))).slice(0,20);
+  L=shuf(L);
+  const items=L.map(id=>{const q=mk(id),od=shuf([0,1,2,3]);return{t:q.t,k:q.k||0,c:q.c,o:od.map(i=>q.o[i]),a:od.indexOf(q.a)}});
+  S.rt={d:new Date().toLocaleDateString('ja-JP'),w:Math.min(W.length,20),items:items};save();rtSheet(S.rt)
+}
+function rtSheet(r){
+  $.innerHTML=`<div class="noprint"><button class="back" onclick="home()">← もどる</button><h1>復習テスト</h1><div class="note">間違えた問題が${r.w}問入っています(足りない分は全体からランダム)。A4・1ページで印刷できます。答えは付けていません。</div><button class="btn" onclick="window.print()">印刷する</button><button class="btn sub" onclick="rtest(true)">べつの20問を作る</button></div><div class="shw"><div id="sheet"><div class="sh"><b>復習テスト(国語の知識)</b><span>${r.d}</span><span>名前( )</span><span>/ 20</span></div><div class="cols">${r.items.map((q,i)=>`<div class="qq"><div class="qt">${i+1}. ${qh(q)}</div>${q.o.map((x,j)=>`<div class="op">${j+1}. ${rb(x)}</div>`).join('')}</div>`).join('')}</div></div></div>`;
+  fitSheet()
+}
+function fitSheet(){const s=document.getElementById('sheet');if(!s)return;let f=9;s.style.fontSize=f+'pt';while(s.scrollHeight>1040&&f>4.5){f-=0.25;s.style.fontSize=f+'pt'}}
+window.onbeforeprint=fitSheet;
+home();
