@@ -76,8 +76,6 @@ function pick(j){
   document.getElementById('pg').style.width=((Q.i+1)/Q.list.length*100)+'%';
   document.getElementById('fb').innerHTML=`<div class="fbk ${ok?'good':'miss'}"><div class="fbh">${ok?'<span class="mini">'+hero(true)+'</span>':''}<div><div class="fbt">${ok?'せいかい!':to?'時間切れ… おしい!':'おしい! ここを覚えよう!'}</div><span class="xpb">獲得 ${ok?'+10':'0'} XP</span></div></div>
   <div class="fbs"><b>正しい答え</b>${T(q.o[q.a])}</div>
-  ${(!ok&&!to)?`<div class="fbs"><b>選んだ答えが違う理由</b>${T(q.o[k])}<div class="note">${T(note(q,k))}</div></div>`:''}
-  <div class="fbs"><b>正解が正しい理由</b>${T(note(q,q.a))}</div>
   ${ex?`<div class="fbs ex"><b>例文</b>${T(ex)}</div>`:''}
   <button type="button" class="btn" id="nx">${last?'結果を見る':'つぎの問題へ'}</button></div>`;
   document.getElementById('nx').addEventListener('click',()=>{if(last)finish();else{Q.i++;ask()}});
