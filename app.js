@@ -34,7 +34,7 @@ function home(){
   <div class="hero-row"><div class="mini">${hero(true)}</div><div class="hero-say">${cont?'おかえり! つづきをやろう!':'さあ、ことばの冒険に出かけよう!'}</div></div>
   <button class="go" onclick="goNext()"><span class="go-t">${cont?'つづきから学習する':'今日の冒険をはじめる'}</span><span class="go-s">${nt?'つぎは「'+CATS[nt.c][0]+' ステージ'+nt.s+'」':'ぜんぶクリア! ふくしゅうに挑戦'}</span></button></div>
   <div class="stats"><div class="stat s-lv"><small>レベル</small><b>${lv()}</b></div>
-  <div class="stat s-xp"><small>経験値</small><b>${S.xp}<i>XP</i></b><div class="bar mini-bar"><i style="width:${r}%"></i></div><em>あと${50-S.xp%50}XPでレベルアップ</em></div>
+  <div class="stat s-xp"><small>経験値</small><b>${S.xp}<i>XP</i></b><div class="bar mini-bar"><i style="width:${r}%"></i></div><em>あと${50-S.xp%50}XPでレベルアップ</em></div></div>
   <div class="card mission"><div class="row"><b>今日のミッション</b><span class="pill">${Math.min(5,t.n)} / 5問</span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%"></i></div><div class="note">${t.n>=5?'ミッション達成! すごい!':'5問に答えよう'}</div></div>
   <h2>単元をえらぶ</h2>${CATS.map((c,i)=>`<button class="cat" onclick="stages(${i})"><span class="emo">${c[1]}</span><span class="cat-b"><b>${c[0]}</b><span class="dots">${[1,2,3,4,5,6].map(n=>`<i class="${S.clear[i]>=n?'on':''}"></i>`).join('')}</span><span class="note">クリア ${S.clear[i]} / 6 ステージ</span></span></button>`).join('')}
   <div class="grid2"><button class="btn mint" onclick="startReview()">復習する(${S.wrong.length}問)</button><button class="btn sky" onclick="record()">学習きろく</button><button class="btn pink" onclick="rtest(true)">復習テストを印刷</button><button class="btn sub" onclick="bk()">バックアップ</button></div>${S.rt?'<button class="btn sub" onclick="rtest()">前回の復習テストをひらく</button>':''}`;
