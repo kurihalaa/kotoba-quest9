@@ -1,4 +1,4 @@
-/* ことばクエスト スタイル */
+/* 縺薙→縺ｰ繧ｯ繧ｨ繧ｹ繝� 繧ｹ繧ｿ繧､繝ｫ */
 :root{box-sizing:border-box;--b1:#dff0ff;--b2:#ffe6f1;--b3:#fff3cf;--b4:#dcf8e6;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eaf4ff;--card:#fff;--ink:#1d2b53;--sub:#5b6a8f;--line:#cfe0f5;--y:#ffc233;--g:#2fb37a;--r:#f0584a;--b:#3a7bd5;--gbg:#dff6ea;--rbg:#fde4e1}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--b1:#14203d;--b2:#2a1f45;--b3:#1d2f4a;--b4:#16384a;--bg:#14203d;--card:#1f2d52;--ink:#f1f5ff;--sub:#a9b7d9;--line:#344672;--gbg:#17463a;--rbg:#52262a}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -66,7 +66,7 @@ h2{display:inline-block;background:var(--y);border:3px solid var(--ink);border-r
 @keyframes cfall{0%{transform:translate3d(0,-10vh,0) rotate(0)}100%{transform:translate3d(30px,115vh,0) rotate(900deg)}}
 @media(prefers-reduced-motion:reduce){.cf,.jmp,.armL,.armR,.rg,.spk,.clr{animation:none!important}.stp{opacity:1;animation:none}.cfw{display:none}}
 
-/* ===== v2: 小学生向けのポップな見た目(ホーム・問題・ステージ) ===== */
+/* ===== v2: 蟆丞ｭｦ逕溷髄縺代�繝昴ャ繝励↑隕九◆逶ｮ(繝帙�繝�繝ｻ蝠城｡後�繧ｹ繝��繧ｸ) ===== */
 .btn{background:linear-gradient(180deg,#ffe27a,#ffc933);color:var(--ink);text-shadow:none}
 .btn.sub{background:#fff;color:var(--ink)}
 .btn.mint{background:#9ff0cf;color:var(--ink)}.btn.sky{background:#9fdcff;color:var(--ink)}.btn.pink{background:#ffb3d9;color:var(--ink)}
@@ -84,7 +84,7 @@ h2{display:inline-block;background:var(--y);border:3px solid var(--ink);border-r
 .go:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
 .go-t{display:block;font-size:22px;font-weight:900}.go-s{display:block;font-size:14px;margin-top:2px}
 @keyframes gop{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
-.stats{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px;margin:8px 0 12px}
+.stats{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:8px 0 12px}
 .stat{border:3px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:6px 6px 8px;text-align:center}
 .stat small{display:block;font-size:12px;font-weight:700}
 .stat b{font-size:26px;line-height:1.15;font-weight:900}.stat b i{font-size:13px;font-style:normal;margin-left:2px}
