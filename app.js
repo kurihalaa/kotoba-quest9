@@ -25,12 +25,13 @@ function mk(id){const q=D[id];if(q.k)return q;const P=shuf(D.filter(x=>!x.k&&x.c
 const CHK="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12l5 5 9-10'/></svg>";
 const LOCK="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='11' width='14' height='9' rx='2'/><path d='M8 11V8a4 4 0 018 0v3'/></svg>";
 const STN=['基礎','標準','発展','応用','難関','総合テスト'];
+function logo(){const cs=['#ffd23f','#ff9ecb','#8fdcff','#9ff0cf','#ffd23f','#ffb26b','#c9b6ff'],rs=[-6,4,-3,5,-5,3,-4];return `<div class="logo" role="img" aria-label="ことばクエスト">${[...'ことばクエスト'].map((ch,i)=>`<i style="background:${cs[i]};--r:${rs[i]}deg;animation-delay:${(i*.12).toFixed(2)}s">${ch}</i>`).join('')}</div><div class="logo-sub">中学受験 国語の冒険</div>`}
 function nextTarget(){const c0=(S.cont&&S.cont.c>=0)?S.cont.c:0;for(let k=0;k<3;k++){const c=(c0+k)%3;if(S.clear[c]<6)return{c:c,s:S.clear[c]+1}}return null}
 function goNext(){const t=nextTarget();if(t)start(t.c,t.s);else if(S.wrong.length)startReview();else start(0,6)}
 function home(){
   if(Q&&Q.t)clearInterval(Q.t);
   const t=S.log[day()]||{n:0,ok:0,xp:0},p=Math.min(100,t.n/30*100),r=S.xp%50*2,nt=nextTarget(),cont=S.xp>0||!!S.last;
-  $.innerHTML=`<div class="hero-card"><h1 class="ttl">ことばクエスト</h1>
+  $.innerHTML=`<div class="hero-card">${logo()}
   <div class="hero-row"><div class="mini">${hero(true)}</div><div class="hero-say">${cont?'おかえり! つづきをやろう!':'さあ、ことばの冒険に出かけよう!'}</div></div>
   <button class="go" onclick="goNext()"><span class="go-t">${cont?'つづきから学習する':'今日の冒険をはじめる'}</span><span class="go-s">${nt?'つぎは「'+CATS[nt.c][0]+' ステージ'+nt.s+'」':'ぜんぶクリア! ふくしゅうに挑戦'}</span></button></div>
   <div class="stats"><div class="stat s-lv"><small>レベル</small><b>${lv()}</b></div>
@@ -47,10 +48,10 @@ function stages(c){const done=S.clear[c];
 }
 
 const WEAK="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='5'/><circle cx='12' cy='12' r='1.2' fill='currentColor'/></svg>";
-function ewList(){S.ew=Array.from(new Set((S.ew||[]).concat(S.wrong))).filter(i=>D[i]&&D[i].k!=2);return S.ew}
+function ewList(){const wc=Object.keys(S.wc||{}).map(Number).filter(i=>S.wc[i]>0);S.ew=Array.from(new Set((S.ew||[]).concat(S.wrong,wc))).filter(i=>D[i]&&D[i].k!=2);return S.ew}
 function startWeak(){const w=dd(shuf(ewList()).sort((x,y)=>((S.wc||{})[y]||1)-((S.wc||{})[x]||1)));if(!w.length)return;Q={list:w.slice(0,10),i:0,ok:0,xp:0,c:-1,s:0,rev:true,weak:true,lv0:lv()};ask()}
 function weakCard(){const w=ewList(),n=w.length,dn=w.filter(i=>!S.wrong.includes(i)).length;
-  return n?`<h2>弱点克服</h2><button class="node open weak" onclick="startWeak()"><span class="c">${WEAK}</span><span class="nb"><b>弱点こくふくチャレンジ</b><span class="note">復習リストに入った問題から、まちがいが多い順に10問</span><span class="bar mini-bar" style="display:block"><i style="width:${(dn/n*100).toFixed(0)}%"></i></span><span class="note">こくふく ${dn} / ${n}問</span></span><span class="tag open">挑戦!</span></button>`
+  return n?`<h2>弱点克服</h2><button class="node open weak" onclick="startWeak()"><span class="c">${WEAK}</span><span class="nb"><b>弱点こくふくチャレンジ</b><span class="note">復習リストに入った問題から、まちがいが多い順に10問</span><span class="bar mini-bar" style="display:block"><i style="width:${(dn/n*100).toFixed(0)}%"></i></span><span class="note">対象 ${n}問(いま復習リストにあるのは ${S.wrong.length}問)</span><span class="note">こくふく済み ${dn}問</span></span><span class="tag open">挑戦!</span></button>`
   :`<h2>弱点克服</h2><div class="node lock weak"><span class="c">${WEAK}</span><span class="nb"><b>弱点こくふくチャレンジ</b><span class="note">まちがえた問題がたまると遊べるよ</span></span><span class="tag lock">ロック中</span></div>`}
 function start(c,s){const l=ids(c,s);S.seen=S.seen||{};S.seen[c+'-'+s]=(l.sn||[]).concat(l);S.cont={c,s};save();Q={list:shuf(l),i:0,ok:0,xp:0,c,s,rev:false,lv0:lv()};ask()}
 function startReview(){if(!S.wrong.length){document.querySelector('.btn').insertAdjacentHTML('afterend','<div class="note">復習する問題はありません。すばらしい!</div>');return}Q={list:shuf(S.wrong.slice()),i:0,ok:0,xp:0,c:-1,s:0,rev:true,lv0:lv()};ask()}
