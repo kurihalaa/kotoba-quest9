@@ -29,14 +29,15 @@ function nextTarget(){const c0=(S.cont&&S.cont.c>=0)?S.cont.c:0;for(let k=0;k<3;
 function goNext(){const t=nextTarget();if(t)start(t.c,t.s);else if(S.wrong.length)startReview();else start(0,6)}
 function home(){
   if(Q&&Q.t)clearInterval(Q.t);
-  const t=S.log[day()]||{n:0,ok:0,xp:0},p=Math.min(100,t.n/5*100),r=S.xp%50*2,nt=nextTarget(),cont=S.xp>0||!!S.last;
+  const t=S.log[day()]||{n:0,ok:0,xp:0},p=Math.min(100,t.n/30*100),r=S.xp%50*2,nt=nextTarget(),cont=S.xp>0||!!S.last;
   $.innerHTML=`<div class="hero-card"><h1 class="ttl">ことばクエスト</h1>
   <div class="hero-row"><div class="mini">${hero(true)}</div><div class="hero-say">${cont?'おかえり! つづきをやろう!':'さあ、ことばの冒険に出かけよう!'}</div></div>
   <button class="go" onclick="goNext()"><span class="go-t">${cont?'つづきから学習する':'今日の冒険をはじめる'}</span><span class="go-s">${nt?'つぎは「'+CATS[nt.c][0]+' ステージ'+nt.s+'」':'ぜんぶクリア! ふくしゅうに挑戦'}</span></button></div>
   <div class="stats"><div class="stat s-lv"><small>レベル</small><b>${lv()}</b></div>
   <div class="stat s-xp"><small>経験値</small><b>${S.xp}<i>XP</i></b><div class="bar mini-bar"><i style="width:${r}%"></i></div><em>あと${50-S.xp%50}XPでレベルアップ</em></div></div>
-  <div class="card mission"><div class="row"><b>今日のミッション</b><span class="pill">${Math.min(5,t.n)} / 5問</span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%"></i></div><div class="note">${t.n>=5?'ミッション達成! すごい!':'5問に答えよう'}</div></div>
+  <div class="card mission"><div class="row"><b>今日のミッション</b><span class="pill">${Math.min(30,t.n)} / 30問</span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%"></i></div><div class="note">${t.n>=30?'ミッション達成! すごい!':'30問に答えよう(10問×3回)'}</div></div>
   <h2>単元をえらぶ</h2>${CATS.map((c,i)=>`<button class="cat" onclick="stages(${i})"><span class="emo">${c[1]}</span><span class="cat-b"><b>${c[0]}</b><span class="dots">${[1,2,3,4,5,6].map(n=>`<i class="${S.clear[i]>=n?'on':''}"></i>`).join('')}</span><span class="note">クリア ${S.clear[i]} / 6 ステージ</span></span></button>`).join('')}
+  ${weakCard()}
   <div class="grid2"><button class="btn mint" onclick="startReview()">復習する(${S.wrong.length}問)</button><button class="btn sky" onclick="record()">学習きろく</button><button class="btn pink" onclick="rtest(true)">復習テストを印刷</button><button class="btn sub" onclick="bk()">バックアップ</button></div>${S.rt?'<button class="btn sub" onclick="rtest()">前回の復習テストをひらく</button>':''}`;
 }
 function stages(c){const done=S.clear[c];
@@ -45,12 +46,18 @@ function stages(c){const done=S.clear[c];
     return `<button class="node ${state}" ${lk?'disabled':`onclick="start(${c},${st})"`}><span class="c">${dn?CHK:lk?LOCK:st}</span><span class="nb"><b>ステージ${st}:${x}</b><span class="note">${ids(c,st).length}問</span></span><span class="tag ${state}">${lab}</span></button>`}).join('');
 }
 
+const WEAK="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='5'/><circle cx='12' cy='12' r='1.2' fill='currentColor'/></svg>";
+function ewList(){S.ew=Array.from(new Set((S.ew||[]).concat(S.wrong))).filter(i=>D[i]&&D[i].k!=2);return S.ew}
+function startWeak(){const w=dd(shuf(ewList()).sort((x,y)=>((S.wc||{})[y]||1)-((S.wc||{})[x]||1)));if(!w.length)return;Q={list:w.slice(0,10),i:0,ok:0,xp:0,c:-1,s:0,rev:true,weak:true,lv0:lv()};ask()}
+function weakCard(){const w=ewList(),n=w.length,dn=w.filter(i=>!S.wrong.includes(i)).length;
+  return n?`<h2>弱点克服</h2><button class="node open weak" onclick="startWeak()"><span class="c">${WEAK}</span><span class="nb"><b>弱点こくふくチャレンジ</b><span class="note">復習リストに入った問題から、まちがいが多い順に10問</span><span class="bar mini-bar" style="display:block"><i style="width:${(dn/n*100).toFixed(0)}%"></i></span><span class="note">こくふく ${dn} / ${n}問</span></span><span class="tag open">挑戦!</span></button>`
+  :`<h2>弱点克服</h2><div class="node lock weak"><span class="c">${WEAK}</span><span class="nb"><b>弱点こくふくチャレンジ</b><span class="note">まちがえた問題がたまると遊べるよ</span></span><span class="tag lock">ロック中</span></div>`}
 function start(c,s){const l=ids(c,s);S.seen=S.seen||{};S.seen[c+'-'+s]=(l.sn||[]).concat(l);S.cont={c,s};save();Q={list:shuf(l),i:0,ok:0,xp:0,c,s,rev:false,lv0:lv()};ask()}
 function startReview(){if(!S.wrong.length){document.querySelector('.btn').insertAdjacentHTML('afterend','<div class="note">復習する問題はありません。すばらしい!</div>');return}Q={list:shuf(S.wrong.slice()),i:0,ok:0,xp:0,c:-1,s:0,rev:true,lv0:lv()};ask()}
 
 function ask(){
   window.scrollTo(0,0);const id=Q.list[Q.i],q=mk(id);Q.id=id;Q.cur=q;Q.ord=shuf([0,1,2,3]);Q.done=false;
-  $.innerHTML=`<div class="row"><button class="back" onclick="home()">× やめる</button><span class="note">${Q.i+1} / ${Q.list.length}</span></div><div class="bar"><i id="pg" style="width:${Q.i/Q.list.length*100}%"></i></div>
+  $.innerHTML=`<div class="row"><button class="back" onclick="home()">× やめる</button>${Q.weak?'<span class="pill">まちがい '+((S.wc&&S.wc[id])||1)+'回</span>':''}<span class="note">${Q.i+1} / ${Q.list.length}</span></div><div class="bar"><i id="pg" style="width:${Q.i/Q.list.length*100}%"></i></div>
   <div class="row" style="margin:10px 0"><span class="pill" id="tm">⏱ 20</span><div class="bar" style="flex:1"><i id="tb" style="width:100%;background:var(--g);transition:width 1s linear"></i></div></div>
   <div class="q">${T(q.q)}</div>
   ${Q.ord.map((k,j)=>`<button class="opt" id="o${j}" onclick="pick(${j})"><span class="ab">${'ABCD'[j]}</span><span class="ot">${T(q.o[k])}</span></button>`).join('')}<div id="fb"></div>`;
@@ -69,7 +76,7 @@ function pick(j){
   const t=S.log[day()]||(S.log[day()]={n:0,ok:0,xp:0});t.n++;
   const cc=q.c;S.cs[cc][0]++;if(ok)S.cs[cc][1]++;
   if(ok){Q.ok++;Q.xp+=10;t.ok++;t.xp+=10;S.xp+=10;S.wrong=S.wrong.filter(x=>x!=Q.id)}
-  else if(!S.wrong.includes(Q.id))S.wrong.push(Q.id);
+  else{if(!S.wrong.includes(Q.id))S.wrong.push(Q.id);S.ew=S.ew||[];if(!S.ew.includes(Q.id))S.ew.push(Q.id);S.wc=S.wc||{};S.wc[Q.id]=(S.wc[Q.id]||0)+1}
   save();
   const last=Q.i==Q.list.length-1,ex=D[Q.id].x;
   document.getElementById('pg').style.width=((Q.i+1)/Q.list.length*100)+'%';
@@ -95,7 +102,7 @@ function finish(){
   if(S.last!=td){S.streak=S.last==y?S.streak+1:1;S.last=td}
   save();
   const cleared=msg.indexOf('次のステージ')>=0,good=pass||Q.rev,star=!good?0:Q.ok==n?3:Q.ok>=n-1?2:1,up=!!Q.lv0&&lv()>Q.lv0;
-  const ttl=cleared?'STAGE CLEAR!':Q.rev?'GOOD JOB!':pass?'NICE!':'TRY AGAIN!',sub=cleared?CATS[Q.c][0]+' ステージ'+Q.s+'をクリア!':Q.rev?'復習おつかれさま!':pass?'もう一度クリアしたよ!':'あと少し! もう一回やってみよう';
+  const ttl=cleared?'STAGE CLEAR!':Q.rev?'GOOD JOB!':pass?'NICE!':'TRY AGAIN!',sub=cleared?CATS[Q.c][0]+' ステージ'+Q.s+'をクリア!':Q.weak?'弱点こくふくチャレンジ、おつかれさま!':Q.rev?'復習おつかれさま!':pass?'もう一度クリアしたよ!':'あと少し! もう一回やってみよう';
   $.innerHTML=(good?confetti(cleared?80:36):'')+`<div class='rs'><div class='clr${good?'':' tr'}'>${ttl}</div><div class='subt'>${sub}</div><div class='stars'>${[1,2,3].map(i=>`<span class='stp${i<=star?' on':''}' style='animation-delay:${(.4+i*.35).toFixed(2)}s'>${STAR}</span>`).join('')}</div><div class='hero'>${good?"<i class='rg'></i><i class='rg r2'></i><i class='rg r3'></i><i class='spk s1'></i><i class='spk s2'></i><i class='spk s3'></i><i class='spk s4'></i>":''}${hero(good)}</div>${up?`<div class='lvup'>LEVEL UP! Lv.${lv()}</div>`:''}<h1 style="text-align:center">${Q.ok} / ${n} 問せいかい</h1>
   <div class="card" style="text-align:center">もらった <b>${Q.xp} XP</b> ・ レベル ${lv()}<div class="note">${msg}</div></div>
   <button class="btn" onclick="home()">ホームへ</button>`;
