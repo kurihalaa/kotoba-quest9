@@ -119,3 +119,12 @@ h2{display:inline-block;background:var(--y);border:3px solid var(--ink);border-r
 @keyframes fpop{0%{transform:scale(.92)}100%{transform:scale(1)}}
 @keyframes xpf{0%{transform:translateY(10px) scale(.5);opacity:0}100%{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.go,.fbk.good,.xpb,.bst{animation:none!important}}
+
+.node.weak .c{background:#ffb3d9;color:var(--ink)}.node.weak .c svg{width:30px;height:30px}.node.weak .mini-bar{margin:4px 0}
+
+/* 繧ｿ繧､繝医Ν繝ｭ繧ｴ(繝悶Ο繝�け鬚ｨ) */
+.logo{display:flex;justify-content:center;gap:5px;margin:4px 0 6px}
+.logo i{font-style:normal;font-family:'DotGothic16','Zen Maru Gothic',monospace;font-size:25px;line-height:1;width:39px;height:46px;display:grid;place-items:center;border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);color:var(--ink);transform:rotate(var(--r));animation:lg 2.4s ease-in-out infinite}
+@keyframes lg{0%,100%{transform:rotate(var(--r)) translateY(0)}50%{transform:rotate(var(--r)) translateY(-4px)}}
+.logo-sub{display:inline-block;margin:2px 0 8px;padding:1px 14px;background:var(--ink);color:#ffe27a;border-radius:14px;font-weight:700;font-size:13px;letter-spacing:.08em}
+@media(prefers-reduced-motion:reduce){.logo i{animation:none}}
