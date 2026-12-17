@@ -26,14 +26,17 @@ const CHK="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-wid
 const LOCK="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='11' width='14' height='9' rx='2'/><path d='M8 11V8a4 4 0 018 0v3'/></svg>";
 const STN=['基礎','標準','発展','応用','難関','総合テスト'];
 function logo(){const cs=['#ffd23f','#ff9ecb','#8fdcff','#9ff0cf','#ffd23f','#ffb26b','#c9b6ff'],rs=[-6,4,-3,5,-5,3,-4];return `<div class="logo" role="img" aria-label="ことばクエスト">${[...'ことばクエスト'].map((ch,i)=>`<i style="background:${cs[i]};--r:${rs[i]}deg;animation-delay:${(i*.12).toFixed(2)}s">${ch}</i>`).join('')}</div><div class="logo-sub">中学受験 国語の冒険</div>`}
+function goBtn(cont,nt){const nx=nt?'つぎは「'+CATS[nt.c][0]+' ステージ'+nt.s+'」':'ぜんぶクリア! ふくしゅうに挑戦';
+  if(S.wrong.length>=10)return `<button class="go rv" onclick="startReview()"><span class="go-t">先に復習にちょうせん!</span><span class="go-s">復習リストに${S.wrong.length}問たまっているよ</span></button><button class="btn sub" onclick="goNext()">つづきから学習する(${nx})</button>`;
+  return `<button class="go" onclick="goNext()"><span class="go-t">${cont?'つづきから学習する':'今日の冒険をはじめる'}</span><span class="go-s">${nx}</span></button>`}
 function nextTarget(){const c0=(S.cont&&S.cont.c>=0)?S.cont.c:0;for(let k=0;k<3;k++){const c=(c0+k)%3;if(S.clear[c]<6)return{c:c,s:S.clear[c]+1}}return null}
 function goNext(){const t=nextTarget();if(t)start(t.c,t.s);else if(S.wrong.length)startReview();else start(0,6)}
 function home(){
   if(Q&&Q.t)clearInterval(Q.t);
   const t=S.log[day()]||{n:0,ok:0,xp:0},p=Math.min(100,t.n/30*100),r=S.xp%50*2,nt=nextTarget(),cont=S.xp>0||!!S.last;
   $.innerHTML=`<div class="hero-card">${logo()}
-  <div class="hero-row"><div class="mini">${hero(true)}</div><div class="hero-say">${cont?'おかえり! つづきをやろう!':'さあ、ことばの冒険に出かけよう!'}</div></div>
-  <button class="go" onclick="goNext()"><span class="go-t">${cont?'つづきから学習する':'今日の冒険をはじめる'}</span><span class="go-s">${nt?'つぎは「'+CATS[nt.c][0]+' ステージ'+nt.s+'」':'ぜんぶクリア! ふくしゅうに挑戦'}</span></button></div>
+  <div class="hero-row"><div class="mini">${hero(true)}</div><div class="hero-say">${S.wrong.length>=10?'復習リストがたまってるよ! 先にやっつけよう!':cont?'おかえり! つづきをやろう!':'さあ、ことばの冒険に出かけよう!'}</div></div>
+  ${goBtn(cont,nt)}</div>
   <div class="stats"><div class="stat s-lv"><small>レベル</small><b>${lv()}</b></div>
   <div class="stat s-xp"><small>経験値</small><b>${S.xp}<i>XP</i></b><div class="bar mini-bar"><i style="width:${r}%"></i></div><em>あと${50-S.xp%50}XPでレベルアップ</em></div></div>
   <div class="card mission"><div class="row"><b>今日のミッション</b><span class="pill">${Math.min(30,t.n)} / 30問</span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%"></i></div><div class="note">${t.n>=30?'ミッション達成! すごい!':'30問に答えよう(10問×3回)'}</div></div>
