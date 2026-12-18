@@ -17,7 +17,17 @@ const lv=()=>Math.floor(S.xp/50)+1;
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 const dd=a=>{const u=new Set(),r=[];for(const i of a){const q=D[i],ks=q.k?[q.t,q.o[q.a]]:[q.t];if(ks.some(x=>u.has(x)))continue;ks.forEach(x=>u.add(x));r.push(i)}return r};
 const mix=a=>{const K=shuf(a.filter(i=>D[i].k)),R=shuf(a.filter(i=>!D[i].k));return K.slice(0,6).concat(R,K.slice(6))};
-const ids=(c,s)=>{const A=D.map((q,i)=>i).filter(i=>D[i].c==c&&D[i].k!=2);const L=s==6?mix(A):mix(A.filter(i=>D[i].s==s)).concat(mix(A.filter(i=>D[i].s<s)));let sn=(S.seen&&S.seen[c+'-'+s])||[];if(L.filter(i=>!sn.includes(i)).length<10)sn=[];const W=shuf(L.filter(i=>S.wrong.includes(i))).slice(0,3);const r=dd(W.concat(L.filter(i=>!sn.includes(i)),L)).slice(0,10);r.sn=sn;return r};
+const BS={};
+const stg=c=>BS[c]||(BS[c]=(()=>{const A=D.map((q,i)=>i).filter(i=>D[i].c==c&&D[i].k!=2).sort((x,y)=>D[x].s-D[y].s||x-y);
+  const K=A.filter(i=>D[i].k),R=A.filter(i=>!D[i].k),n=Math.floor(A.length/10),out=[];
+  for(let j=0;j<n;j++){const kc=Math.round((j+1)*K.length/n)-Math.round(j*K.length/n),ch=[],u=new Set();
+    const take=(P,m)=>{for(let x=0;x<P.length&&m>0;){const i=P[x],q=D[i],ks=q.k?[q.t,q.o[q.a]]:[q.t];if(ks.some(y=>u.has(y))){x++;continue}ks.forEach(y=>u.add(y));ch.push(i);P.splice(x,1);m--}};
+    take(K,kc);take(R,10-ch.length);take(K,10-ch.length);take(R,10-ch.length);
+    if(ch.length<10)break;
+    out.push({ids:ch,lv:Math.max(1,Math.min(5,Math.round(ch.reduce((t,i)=>t+D[i].s,0)/10)))})}
+  return out})());
+const NS=c=>stg(c).length;
+const ids=(c,s)=>{const g=stg(c)[s-1],r=g?g.ids.slice():[];r.sn=[];return r};
 let Q=null;
 const SIM={馬の耳に念仏:'ぬかに釘',ぬかに釘:'馬の耳に念仏',手を焼く:'骨が折れる',骨が折れる:'手を焼く'};
 function mk(id){const q=D[id];if(q.k)return q;const w=shuf([0,1,2,3].filter(i=>i!=q.a))[0],used=[q.o[q.a],q.o[w]],P=[];shuf(D.filter(x=>!x.k&&x.c==q.c&&x.t!=q.t&&SIM[q.t]!=x.t)).forEach(x=>{const m=x.o[x.a];if(P.length<2&&used.indexOf(m)<0){used.push(m);P.push(x)}});return {c:q.c,t:q.t,q:q.q,a:0,o:[q.o[q.a]].concat(P.map(x=>x.o[x.a]),[q.o[w]]),n:[q.n[q.a]].concat(P.map(x=>`これは「${x.t}」の意味です。「${q.t}」とはちがいます。`),[q.n[w]])}}
@@ -29,14 +39,14 @@ function logo(){const cs=['#ffd23f','#ff9ecb','#8fdcff','#9ff0cf','#ffd23f','#ff
 function goBtn(cont,nt){const nx=nt?'つぎは「'+CATS[nt.c][0]+' ステージ'+nt.s+'」':'ぜんぶクリア! ふくしゅうに挑戦';
   if(S.wrong.length>=10)return `<button class="go rv" onclick="startReview()"><span class="go-t">先に復習にちょうせん!</span><span class="go-s">復習リストに${S.wrong.length}問たまっているよ</span></button><button class="btn sub" onclick="goNext()">つづきから学習する(${nx})</button>`;
   return `<button class="go" onclick="goNext()"><span class="go-t">${cont?'つづきから学習する':'今日の冒険をはじめる'}</span><span class="go-s">${nx}</span></button>`}
-function nextTarget(){const c0=(S.cont&&S.cont.c>=0)?S.cont.c:0;for(let k=0;k<3;k++){const c=(c0+k)%3;if(S.clear[c]<6)return{c:c,s:S.clear[c]+1}}return null}
+function nextTarget(){const c0=(S.cont&&S.cont.c>=0)?S.cont.c:0;for(let k=0;k<3;k++){const c=(c0+k)%3;if(S.clear[c]<NS(c))return{c:c,s:S.clear[c]+1}}return null}
 function goNext(){const t=nextTarget();if(t)start(t.c,t.s);else if(S.wrong.length)startReview();else start(0,6)}
 /* ===== 進捗の自動送信(Googleフォーム) : config.js に事前入力URLを貼ると有効になります ===== */
 const KQ=(()=>{try{if(!window.KQ_PREFILL)return null;const u=new URL(window.KQ_PREFILL),m={};u.searchParams.forEach((v,k)=>{if(k.indexOf('entry.')==0)m[v]=k});return{url:u.origin+u.pathname.replace('viewform','formResponse'),m}}catch(e){return null}})();
 let kqBusy=false;
 function send(ev,detail){
   if(!KQ||!S.name)return;const t=S.log[day()]||{n:0};
-  S.q=S.q||[];S.q.push({name:S.name,ev:ev,detail:detail||'',prog:CATS.map((c,i)=>c[0]+S.clear[i]+'/6').join(' '),lvxp:'Lv'+lv()+' / '+S.xp+'XP',today:t.n+'問'});
+  S.q=S.q||[];S.q.push({name:S.name,ev:ev,detail:detail||'',prog:CATS.map((c,i)=>c[0]+S.clear[i]+'/'+NS(i)).join(' '),lvxp:'Lv'+lv()+' / '+S.xp+'XP',today:t.n+'問'});
   if(S.q.length>60)S.q=S.q.slice(-60);save();flush();
 }
 function flush(){
@@ -58,13 +68,13 @@ function home(){
   <div class="stats"><div class="stat s-lv"><small>レベル</small><b>${lv()}</b></div>
   <div class="stat s-xp"><small>経験値</small><b>${S.xp}<i>XP</i></b><div class="bar mini-bar"><i style="width:${r}%"></i></div><em>あと${50-S.xp%50}XPでレベルアップ</em></div></div>
   <div class="card mission"><div class="row"><b>今日のミッション</b><span class="pill">${Math.min(30,t.n)} / 30問</span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%"></i></div><div class="note">${t.n>=30?'ミッション達成! すごい!':'30問に答えよう(10問×3回)'}</div></div>
-  <h2>単元をえらぶ</h2>${CATS.map((c,i)=>`<button class="cat" onclick="stages(${i})"><span class="emo">${c[1]}</span><span class="cat-b"><b>${c[0]}</b><span class="dots">${[1,2,3,4,5,6].map(n=>`<i class="${S.clear[i]>=n?'on':''}"></i>`).join('')}</span><span class="note">クリア ${S.clear[i]} / 6 ステージ</span></span></button>`).join('')}
+  <h2>単元をえらぶ</h2>${CATS.map((c,i)=>`<button class="cat" onclick="stages(${i})"><span class="emo">${c[1]}</span><span class="cat-b"><b>${c[0]}</b><div class="bar" style="margin:6px 0"><i style="width:${Math.min(100,S.clear[i]/NS(i)*100)}%"></i></div><span class="note">クリア ${S.clear[i]} / ${NS(i)} ステージ</span></span></button>`).join('')}
   ${weakCard()}
   ${nameCard()}
   <div class="grid2"><button class="btn mint" onclick="startReview()">復習する(${S.wrong.length}問)</button><button class="btn sky" onclick="record()">学習きろく</button><button class="btn pink" onclick="rtest(true)">復習テストを印刷</button><button class="btn sub" onclick="bk()">バックアップ</button></div>${S.rt?'<button class="btn sub" onclick="rtest()">前回の復習テストをひらく</button>':''}`;
 }
 function stages(c){const done=S.clear[c];
-  $.innerHTML=`<button class="back" onclick="home()">← もどる</button><h1 class="ttl2">${CATS[c][1]} ${CATS[c][0]}</h1><div class="note">10問中8問せいかいでクリア!</div>`+STN.map((x,i)=>{
+  $.innerHTML=`<button class="back" onclick="home()">← もどる</button><h1 class="ttl2">${CATS[c][1]} ${CATS[c][0]}</h1><div class="note">10問中8問せいかいでクリア!</div>`+stg(c).map((g,i)=>{const x=STN[g.lv-1];
     const st=i+1,dn=done>=st,lk=done<st-1,state=dn?'done':lk?'lock':'open',lab=dn?'クリア済み':lk?'ロック中':'挑戦できる!';
     return `<button class="node ${state}" ${lk?'disabled':`onclick="start(${c},${st})"`}><span class="c">${dn?CHK:lk?LOCK:st}</span><span class="nb"><b>ステージ${st}:${x}</b><span class="note">${ids(c,st).length}問</span></span><span class="tag ${state}">${lab}</span></button>`}).join('');
 }
@@ -124,7 +134,7 @@ function finish(){
   const td=day(),y=day(new Date(Date.now()-864e5));
   if(S.last!=td){S.streak=S.last==y?S.streak+1:1;S.last=td}
   save();
-  const cleared=msg.indexOf('次のステージ')>=0,good=pass||Q.rev,star=!good?0:Q.ok==n?3:Q.ok>=n-1?2:1,up=!!Q.lv0&&lv()>Q.lv0;send(cleared?'ステージクリア':'学習終了',(Q.rev?(Q.weak?'弱点チャレンジ':'復習'):CATS[Q.c][0]+' ステージ'+Q.s)+' '+Q.ok+'/'+n+'問'+(pass?' 合格':''));
+  const cleared=msg.indexOf('次のステージ')>=0,good=pass||Q.rev,star=!good?0:Q.ok==n?3:Q.ok>=n-1?2:1,up=!!Q.lv0&&lv()>Q.lv0;{const evn=cleared?'ステージクリア':Q.weak?'弱点チャレンジ':Q.rev?'復習':'';if(evn)send(evn,(Q.rev?(Q.weak?'弱点チャレンジ':'復習'):CATS[Q.c][0]+' ステージ'+Q.s)+' '+Q.ok+'/'+n+'問'+(pass?' 合格':''))}
   const ttl=cleared?'STAGE CLEAR!':Q.rev?'GOOD JOB!':pass?'NICE!':'TRY AGAIN!',sub=cleared?CATS[Q.c][0]+' ステージ'+Q.s+'をクリア!':Q.weak?'弱点こくふくチャレンジ、おつかれさま!':Q.rev?'復習おつかれさま!':pass?'もう一度クリアしたよ!':'あと少し! もう一回やってみよう';
   $.innerHTML=(good?confetti(cleared?80:36):'')+`<div class='rs'><div class='clr${good?'':' tr'}'>${ttl}</div><div class='subt'>${sub}</div><div class='stars'>${[1,2,3].map(i=>`<span class='stp${i<=star?' on':''}' style='animation-delay:${(.4+i*.35).toFixed(2)}s'>${STAR}</span>`).join('')}</div><div class='hero'>${good?"<i class='rg'></i><i class='rg r2'></i><i class='rg r3'></i><i class='spk s1'></i><i class='spk s2'></i><i class='spk s3'></i><i class='spk s4'></i>":''}${hero(good)}</div>${up?`<div class='lvup'>LEVEL UP! Lv.${lv()}</div>`:''}<h1 style="text-align:center">${Q.ok} / ${n} 問せいかい</h1>
   <div class="card" style="text-align:center">もらった <b>${Q.xp} XP</b> ・ レベル ${lv()}<div class="note">${msg}</div></div>
