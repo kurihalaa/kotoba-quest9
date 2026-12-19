@@ -58,8 +58,19 @@ function flush(){
 function setName(){const v=(document.getElementById('nm').value||'').trim().slice(0,20);if(!v)return;const first=!S.name;S.name=v;save();send(first?'名前登録':'名前変更','');home()}
 function nameCard(){if(!KQ)return'';return S.name?`<div class="card"><div class="row"><span class="note">なまえ: <b>${S.name.replace(/[<>&]/g,'')}</b></span><button class="btn sub" style="flex:none;width:auto;margin:0;white-space:nowrap;padding:6px 14px" onclick="S.name='';save();home()">へんこう</button></div></div>`:`<div class="card"><b>なまえを入れてね</b><div class="note">先生に進み具合が届くよ(ニックネームでOK)</div><div class="row" style="margin-top:8px;gap:8px"><input id="nm" maxlength="20" placeholder="なまえ" style="flex:1 1 0;min-width:0;box-sizing:border-box;padding:10px;border:3px solid #1b1f4b;border-radius:12px;font-size:16px;font-family:inherit"><button class="btn mint" style="flex:none;width:auto;margin:0;white-space:nowrap;padding:10px 16px" onclick="setName()">保存</button></div></div>`}
 window.addEventListener&&window.addEventListener('online',()=>flush());
+/* ===== みんなのランキング(スプレッドシートを「ウェブに公開」したCSVを読む) ===== */
+let RK=null;try{RK=JSON.parse(localStorage.getItem('kq-rank')||'null')}catch(e){}
+function csvRows(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
+function calcRank(t){const R=csvRows(t);if(R.length<2)return [];const h=R[0],ni=h.indexOf('名前')>=0?h.indexOf('名前'):1,li=h.indexOf('レベル')>=0?h.indexOf('レベル'):5,m={};
+  R.slice(1).forEach(r=>{const n=(r[ni]||'').trim(),x=/Lv\s*(\d+)\s*\/\s*(\d+)\s*XP/.exec(r[li]||'');if(n&&x)m[n]={n:n,lv:+x[1],xp:+x[2]}});
+  return Object.keys(m).map(k=>m[k]).sort((a,b)=>b.xp-a.xp||b.lv-a.lv).slice(0,3).map(o=>({n:o.n,lv:o.lv}))}
+function rankHtml(){if(!window.KQ_RANK_CSV||!RK||!RK.length)return'';const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),cl=['#ffd23f','#d9dee8','#ffb26b'];
+  return `<div class="card"><b>みんなのランキング</b><div class="note">レベルが高い人 トップ3</div>${RK.map((o,i)=>`<div class="row" style="margin-top:8px"><span style="flex:none;width:32px;height:32px;border-radius:50%;background:${cl[i]};border:3px solid #1b1f4b;font-weight:900;display:flex;align-items:center;justify-content:center">${i+1}</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding-left:8px">${esc(o.n)}</b><span style="flex:none;font-weight:900">Lv.${o.lv}</span></div>`).join('')}</div>`}
+let rkAt=0;
+function loadRank(){if(!window.KQ_RANK_CSV||typeof fetch==='undefined'||Date.now()-rkAt<18e4)return;rkAt=Date.now();const u=window.KQ_RANK_CSV;
+  fetch(u+(u.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(r=>r.text()).then(t=>{RK=calcRank(t);try{localStorage.setItem('kq-rank',JSON.stringify(RK))}catch(e){}const el=document.getElementById('rk');if(el)el.innerHTML=rankHtml()}).catch(()=>{rkAt=0})}
 function home(){
-  flush();
+  flush();loadRank();
   if(Q&&Q.t)clearInterval(Q.t);
   const t=S.log[day()]||{n:0,ok:0,xp:0},p=Math.min(100,t.n/30*100),r=S.xp%50*2,nt=nextTarget(),cont=S.xp>0||!!S.last;
   $.innerHTML=`<div class="hero-card">${logo()}
@@ -71,6 +82,7 @@ function home(){
   <h2>単元をえらぶ</h2>${CATS.map((c,i)=>`<button class="cat" onclick="stages(${i})"><span class="emo">${c[1]}</span><span class="cat-b"><b>${c[0]}</b><div class="bar" style="margin:6px 0"><i style="width:${Math.min(100,S.clear[i]/NS(i)*100)}%"></i></div><span class="note">クリア ${S.clear[i]} / ${NS(i)} ステージ</span></span></button>`).join('')}
   ${weakCard()}
   ${nameCard()}
+  <div id="rk">${rankHtml()}</div>
   <div class="grid2"><button class="btn mint" onclick="startReview()">復習する(${S.wrong.length}問)</button><button class="btn sky" onclick="record()">学習きろく</button><button class="btn pink" onclick="rtest(true)">復習テストを印刷</button><button class="btn sub" onclick="bk()">バックアップ</button></div>${S.rt?'<button class="btn sub" onclick="rtest()">前回の復習テストをひらく</button>':''}`;
 }
 function stages(c){const done=S.clear[c];
@@ -125,7 +137,17 @@ function pick(j){
 const STAR="<svg viewBox='0 0 24 24'><path d='M12 2l3 6.5 7 .9-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9z' stroke-linejoin='round'/></svg>";
 const CFC=['#ff4f6d','#ffd23f','#1fd18b','#3b8bff','#ff6fb5','#8b5cf6','#ff8a1f'];
 function confetti(n){let h='';for(let i=0;i<n;i++){const w=6+Math.random()*8;h+=`<i class='cf' style='left:${(Math.random()*100).toFixed(1)}%;width:${w.toFixed(1)}px;height:${(w*1.5).toFixed(1)}px;background:${CFC[i%7]};border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${(2.6+Math.random()*2.4).toFixed(2)}s;animation-delay:${(Math.random()*1.6).toFixed(2)}s'></i>`}return `<div class='cfw'>${h}</div>`}
-function hero(g){const k='#1b1f4b',eye=g?"<path d='M48 44q4-6 8 0M64 44q4-6 8 0' stroke='"+k+"' stroke-width='3.5' fill='none' stroke-linecap='round'/>":"<circle cx='52' cy='44' r='3.5' fill='"+k+"'/><circle cx='68' cy='44' r='3.5' fill='"+k+"'/>",mouth=g?"<path d='M50 54q10 14 20 0z' fill='#ff4f6d' stroke='"+k+"' stroke-width='3' stroke-linejoin='round'/>":"<path d='M52 56q8 6 16 0' stroke='"+k+"' stroke-width='3.5' fill='none' stroke-linecap='round'/>";return "<svg viewBox='0 0 120 150' width='160' height='190' class='"+(g?'':'calm')+"'><g class='jmp'><path d='M50 108v28M70 108v28' stroke='"+k+"' stroke-width='8' stroke-linecap='round'/><rect x='38' y='70' width='44' height='42' rx='14' fill='#ff6fb5' stroke='"+k+"' stroke-width='4'/><g class='armL'><path d='M42 78L20 46' stroke='"+k+"' stroke-width='8' stroke-linecap='round'/><circle cx='18' cy='42' r='7' fill='#ffd9b0' stroke='"+k+"' stroke-width='3'/></g><g class='armR'><path d='M78 78L100 46' stroke='"+k+"' stroke-width='8' stroke-linecap='round'/><circle cx='102' cy='42' r='7' fill='#ffd9b0' stroke='"+k+"' stroke-width='3'/></g><circle cx='60' cy='44' r='26' fill='#ffd9b0' stroke='"+k+"' stroke-width='4'/><path d='M34 42c-2-20 14-30 27-30s29 10 25 30c-6-4-12-10-14-14-8 8-22 12-38 14z' fill='#3b2a20' stroke='"+k+"' stroke-width='3' stroke-linejoin='round'/>"+eye+mouth+"<circle cx='44' cy='53' r='4' fill='#ff9ecb' opacity='.85'/><circle cx='76' cy='53' r='4' fill='#ff9ecb' opacity='.85'/></g></svg>"}
+function hero(g){const k='#1b1f4b',e=g?"<path d='M48 46q4-6 8 0M64 46q4-6 8 0' stroke='"+k+"' stroke-width='3.5' fill='none' stroke-linecap='round'/>":"<circle cx='52' cy='46' r='3.5' fill='"+k+"'/><circle cx='68' cy='46' r='3.5' fill='"+k+"'/>",m=g?"<path d='M50 56q10 14 20 0z' fill='#ff4f6d' stroke='"+k+"' stroke-width='3' stroke-linejoin='round'/>":"<path d='M52 58q8 6 16 0' stroke='"+k+"' stroke-width='3.5' fill='none' stroke-linecap='round'/>";
+return "<svg viewBox='0 0 120 150' width='160' height='190' class='"+(g?'':'calm')+"'><g class='jmp'>"
++"<path d='M40 72L30 128Q60 140 90 128L80 72z' fill='#ff8a3d' stroke='"+k+"' stroke-width='4' stroke-linejoin='round'/>"
++"<path d='M50 108v24M70 108v24' stroke='"+k+"' stroke-width='8' stroke-linecap='round'/><path d='M44 134h14M64 134h14' stroke='#7a4a2a' stroke-width='8' stroke-linecap='round'/>"
++"<rect x='38' y='70' width='44' height='42' rx='14' fill='#3fbf7f' stroke='"+k+"' stroke-width='4'/><rect x='38' y='94' width='44' height='8' fill='#ffd23f' stroke='"+k+"' stroke-width='3'/><rect x='54' y='92' width='12' height='12' rx='3' fill='#fff3b0' stroke='"+k+"' stroke-width='3'/>"
++"<g class='armL'><path d='M42 78L20 50' stroke='"+k+"' stroke-width='8' stroke-linecap='round'/><circle cx='15' cy='46' r='12' fill='#4aa8ff' stroke='"+k+"' stroke-width='4'/><path d='M15 38v16M7 46h16' stroke='#fff' stroke-width='3.5' stroke-linecap='round'/></g>"
++"<g class='armR'><path d='M78 78L100 50' stroke='"+k+"' stroke-width='8' stroke-linecap='round'/><path d='M104 44L112 10' stroke='"+k+"' stroke-width='9' stroke-linecap='round'/><path d='M104 44L112 10' stroke='#e8f1ff' stroke-width='4' stroke-linecap='round'/><path d='M96 40l16 6' stroke='#ffd23f' stroke-width='5' stroke-linecap='round'/><circle cx='102' cy='46' r='7' fill='#ffd9b0' stroke='"+k+"' stroke-width='3'/></g>"
++"<circle cx='60' cy='46' r='26' fill='#ffd9b0' stroke='"+k+"' stroke-width='4'/>"
++"<path d='M34 44c-3-22 14-32 27-32s30 10 26 32c-6-4-12-10-14-14-8 8-22 12-39 14z' fill='#7a4a2a' stroke='"+k+"' stroke-width='3' stroke-linejoin='round'/>"
++"<path d='M34 38Q60 28 86 38' stroke='"+k+"' stroke-width='11' fill='none' stroke-linecap='round'/><path d='M34 38Q60 28 86 38' stroke='#ff4f6d' stroke-width='6' fill='none' stroke-linecap='round'/><path d='M86 38l14-6-3 12z' fill='#ff4f6d' stroke='"+k+"' stroke-width='3' stroke-linejoin='round'/>"
++e+m+"<circle cx='44' cy='55' r='4' fill='#ff9ecb' opacity='.85'/><circle cx='76' cy='55' r='4' fill='#ff9ecb' opacity='.85'/></g></svg>"}
 function finish(){
   window.scrollTo(0,0);
   const n=Q.list.length,pass=Q.ok>=Math.ceil(n*0.8);let msg='';
