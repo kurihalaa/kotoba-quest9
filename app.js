@@ -13,7 +13,7 @@ try{const v=JSON.parse(localStorage.getItem(K));if(v)S=Object.assign(S,v)}catch(
 S.seen=S.seen||{};S.wrong=S.wrong.filter(i=>D[i]&&D[i].k!=2);if(S.v!=2){S.clear=S.clear.map(x=>Math.min(x,3));S.v=2}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const day=(d=new Date())=>d.toLocaleDateString('sv');
-const lv=()=>Math.floor(S.xp/50)+1;
+const LVMAX=999,lv=()=>Math.min(LVMAX,Math.floor(S.xp/50)+1);
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 const dd=a=>{const u=new Set(),r=[];for(const i of a){const q=D[i],ks=q.k?[q.t,q.o[q.a]]:[q.t];if(ks.some(x=>u.has(x)))continue;ks.forEach(x=>u.add(x));r.push(i)}return r};
 const mix=a=>{const K=shuf(a.filter(i=>D[i].k)),R=shuf(a.filter(i=>!D[i].k));return K.slice(0,6).concat(R,K.slice(6))};
@@ -72,12 +72,12 @@ function loadRank(){if(!window.KQ_RANK_CSV||typeof fetch==='undefined'||Date.now
 function home(){
   flush();loadRank();
   if(Q&&Q.t)clearInterval(Q.t);
-  const t=S.log[day()]||{n:0,ok:0,xp:0},p=Math.min(100,t.n/30*100),r=S.xp%50*2,nt=nextTarget(),cont=S.xp>0||!!S.last;
+  const t=S.log[day()]||{n:0,ok:0,xp:0},p=Math.min(100,t.n/30*100),r=lv()>=LVMAX?100:S.xp%50*2,nt=nextTarget(),cont=S.xp>0||!!S.last;
   $.innerHTML=`<div class="hero-card">${logo()}
   <div class="hero-row"><div class="mini">${hero(true)}</div><div class="hero-say">${S.wrong.length>=10?'復習リストがたまってるよ! 先にやっつけよう!':cont?'おかえり! つづきをやろう!':'さあ、ことばの冒険に出かけよう!'}</div></div>
   ${goBtn(cont,nt)}</div>
   <div class="stats"><div class="stat s-lv"><small>レベル</small><b>${lv()}</b></div>
-  <div class="stat s-xp"><small>経験値</small><b>${S.xp}<i>XP</i></b><div class="bar mini-bar"><i style="width:${r}%"></i></div><em>あと${50-S.xp%50}XPでレベルアップ</em></div></div>
+  <div class="stat s-xp"><small>経験値</small><b>${S.xp}<i>XP</i></b><div class="bar mini-bar"><i style="width:${r}%"></i></div><em>${lv()>=LVMAX?'レベルMAX!':'あと'+(50-S.xp%50)+'XPでレベルアップ'}</em></div></div>
   <div class="card mission"><div class="row"><b>今日のミッション</b><span class="pill">${Math.min(30,t.n)} / 30問</span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%"></i></div><div class="note">${t.n>=30?'ミッション達成! すごい!':'30問に答えよう(10問×3回)'}</div></div>
   <h2>単元をえらぶ</h2>${CATS.map((c,i)=>`<button class="cat" onclick="stages(${i})"><span class="emo">${c[1]}</span><span class="cat-b"><b>${c[0]}</b><div class="bar" style="margin:6px 0"><i style="width:${Math.min(100,S.clear[i]/NS(i)*100)}%"></i></div><span class="note">クリア ${S.clear[i]} / ${NS(i)} ステージ</span></span></button>`).join('')}
   ${weakCard()}
