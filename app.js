@@ -69,6 +69,15 @@ function rankHtml(){if(!window.KQ_RANK_CSV||!RK||!RK.length)return'';const esc=x
 let rkAt=0;
 function loadRank(){if(!window.KQ_RANK_CSV||typeof fetch==='undefined'||Date.now()-rkAt<18e4)return;rkAt=Date.now();const u=window.KQ_RANK_CSV;
   fetch(u+(u.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(r=>r.text()).then(t=>{RK=calcRank(t);try{localStorage.setItem('kq-rank',JSON.stringify(RK))}catch(e){}const el=document.getElementById('rk');if(el)el.innerHTML=rankHtml()}).catch(()=>{rkAt=0})}
+const GOALS=[5,10,20,30,50,75,100,150,200,300,400,500,700,999];
+function nextCard(){const L=lv(),g=GOALS.find(x=>x>L);
+  if(!g)return `<div class="card mission"><div class="row"><b>NEXT</b><span class="pill">Lv.${L} MAX</span></div><div class="note">レベルMAX! ぜんぶ達成したよ。おめでとう!</div></div>`;
+  const pv=[1].concat(GOALS).filter(x=>x<=L).pop(),xa=x=>(x-1)*50,p=Math.max(0,Math.min(100,(S.xp-xa(pv))/(xa(g)-xa(pv))*100)),left=xa(g)-S.xp;
+  return `<div class="card mission"><div class="row"><b>NEXT</b><span class="pill">Lv.${L} → Lv.${g}</span></div>
+  <div style="position:relative;margin-top:26px"><span style="position:absolute;bottom:20px;left:clamp(34px,${p}%,calc(100% - 34px));transform:translateX(-50%);background:#ff4f6d;color:#fff;border:2px solid #1b1f4b;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:900;white-space:nowrap">いま Lv.${L}</span>
+  <div class="bar"><i style="width:${p}%"></i></div></div>
+  <div class="row" style="margin-top:4px"><span class="note">Lv.${pv}</span><span class="note"><b>目標 Lv.${g}</b></span></div>
+  <div class="note">あと ${g-L} レベル(あと ${left}XP)。正解すると10XPもらえるよ</div></div>`}
 function home(){
   flush();loadRank();
   if(Q&&Q.t)clearInterval(Q.t);
@@ -78,7 +87,7 @@ function home(){
   ${goBtn(cont,nt)}</div>
   <div class="stats"><div class="stat s-lv"><small>レベル</small><b>${lv()}</b></div>
   <div class="stat s-xp"><small>経験値</small><b>${S.xp}<i>XP</i></b><div class="bar mini-bar"><i style="width:${r}%"></i></div><em>${lv()>=LVMAX?'レベルMAX!':'あと'+(50-S.xp%50)+'XPでレベルアップ'}</em></div></div>
-  <div class="card mission"><div class="row"><b>今日のミッション</b><span class="pill">${Math.min(30,t.n)} / 30問</span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%"></i></div><div class="note">${t.n>=30?'ミッション達成! すごい!':'30問に答えよう(10問×3回)'}</div></div>
+  ${nextCard()}
   <h2>単元をえらぶ</h2>${CATS.map((c,i)=>`<button class="cat" onclick="stages(${i})"><span class="emo">${c[1]}</span><span class="cat-b"><b>${c[0]}</b><div class="bar" style="margin:6px 0"><i style="width:${Math.min(100,S.clear[i]/NS(i)*100)}%"></i></div><span class="note">クリア ${S.clear[i]} / ${NS(i)} ステージ</span></span></button>`).join('')}
   ${weakCard()}
   ${nameCard()}
